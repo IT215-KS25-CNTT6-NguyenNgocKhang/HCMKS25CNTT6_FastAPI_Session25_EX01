@@ -1,0 +1,106 @@
+Phần 1. Phát hiện lỗi
+1. Họ tên chỉ kiểm tra == ""
+
+Code hiện tại:
+
+if full_name == "":
+
+Lỗi vì chuỗi " " không phải chuỗi rỗng.
+
+Ví dụ: full_name = "   " -> sẽ không bị phát hiện.
+
+Phải sử dụng:
+
+if not full_name.strip():
+
+2. Kiểm tra số điện thoại sai
+
+Code hiện tại:
+
+if len(phone) < 10:
+
+Vấn đề:
+
+Chỉ kiểm tra độ dài nhỏ hơn 10.
+Không kiểm tra tất cả ký tự có phải chữ số hay không.
+
+Ví dụ: 09876abcde -> có đúng 10 ký tự nhưng chứa chữ cái → vẫn được chấp nhận.
+
+Nên sử dụng:
+
+if not phone.isdigit() or len(phone) != 10:
+
+3. Chưa kiểm tra Email
+
+Code hiện tại hoàn toàn không kiểm tra email.
+
+Ví dụ: nguyenkhanggmail.com -> vẫn có thể đăng ký.
+
+Kiểm tra cơ bản:
+
+if "@" not in email.strip():
+
+4. Chưa kiểm tra định dạng file
+
+Code hiện tại:
+
+file_path = UPLOAD_DIR / avatar.filename
+
+Không có bất kỳ kiểm tra nào về .jpg, .jpeg, .png.
+
+Do đó:
+
+student-profile.pdf vẫn được lưu.
+
+Cần kiểm tra extension và tốt nhất kiểm tra cả content_type.
+
+Ví dụ:
+
+allowed_extensions = {".jpg", ".jpeg", ".png"}
+allowed_content_types = {"image/jpeg", "image/png"}
+
+5. Chưa giới hạn kích thước file
+
+Code hiện tại:
+
+content = await avatar.read()
+
+sau đó ghi toàn bộ file xuống ổ đĩa.
+
+Không có: 
+
+MAX_FILE_SIZE = 2 * 1024 * 1024 -> Vì vậy file 3 MB, 10 MB... vẫn được lưu.
+
+6. Có nguy cơ ghi đè file
+
+Code:
+
+file_path = UPLOAD_DIR / avatar.filename
+
+Nếu hai sinh viên cùng upload:
+
+avatar.jpg
+
+thì cả hai đều sử dụng:
+
+uploads/avatar.jpg -> File sau sẽ ghi đè file trước. Việc sử dụng trực tiếp avatar.filename cũng không an toàn.
+
+Nên tạo tên file mới bằng UUID:
+
+new_filename = f"{uuid4()}{extension}"
+
+7. Có nguy cơ lưu file trước khi kiểm tra toàn bộ dữ liệu
+
+
+
+Test case   |   Dữ liệu đầu vào	                |   Hiện tại	                    |   Mong đợi	            |   Nguyên nhân
+TC01        |	full_name = " "	                |   200 OK	                        |   400 Bad                 |   Request	Không dùng strip()
+TC02        |	phone = "09876abcde"	        |   200 OK	                        |   400 Bad                 |   Request	Chỉ kiểm tra độ dài
+TC03        |	phone = "0987654321"	        |   200 OK	                        |   200 OK	                |   Dữ liệu hợp lệ
+TC04        |	email = "nguyenkhanggmail.com"	|   200 OK	                        |   400 Bad Request	        |   Chưa kiểm tra email
+TC05        |	avatar = student-profile.pdf	|   200 OK	                        |   400 Bad Request	        |   Không kiểm tra extension/type
+TC06        |	avatar > 2 MB	                |   200 OK	                        |   413 Payload Too Large	|   Không giới hạn kích thước
+TC07        |	Hai người upload avatar.jpg 	|   File sau ghi đè file trước      |	Hai file khác tên	    |   Dùng trực tiếp filename
+TC08        |	course = "Java"	                |   400	                            |   400	                    |   Khóa học không thuộc danh sách
+TC09        |	full_name = " Nguyễn Văn A "	|   200 OK	                        |   200 OK	                |   Dữ liệu hợp lệ sau strip()
+TC10        |	phone = "098765432"	            |   200 OK hoặc xử lý không đúng    |	400 Bad Request	        |   Không yêu cầu đúng 10 số
